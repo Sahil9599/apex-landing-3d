@@ -21,14 +21,11 @@ const menuOverlay = document.getElementById('menu-overlay') as HTMLDivElement;
 const pauseOverlay = document.getElementById('pause-overlay') as HTMLDivElement;
 const scoreOverlay = document.getElementById('score-overlay') as HTMLDivElement;
 const scenarioGrid = document.getElementById('scenario-grid') as HTMLDivElement;
-const scenarioBadge = document.getElementById('scenario-badge') as HTMLDivElement;
-const cameraBadge = document.getElementById('camera-badge') as HTMLDivElement;
-const windBadge = document.getElementById('wind-badge') as HTMLDivElement;
+const cameraBadge = document.getElementById('camera-badge') as HTMLButtonElement;
 
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
 const blenderFileInput = document.getElementById('blender-file-input') as HTMLInputElement;
 const blenderStatus = document.getElementById('blender-status') as HTMLSpanElement;
-const gfxBtn = document.getElementById('gfx-btn') as HTMLButtonElement;
 const pauseBtn = document.getElementById('pause-btn') as HTMLButtonElement;
 const resumeBtn = document.getElementById('resume-btn') as HTMLButtonElement;
 const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
@@ -114,10 +111,6 @@ function loadScenario(idx: number): void {
 
   state = createInitialState(currentScenario);
   audio.resetCallouts();
-
-  scenarioBadge.textContent = currentScenario.name.toUpperCase();
-  const dirLabel = currentScenario.windDirDeg === 0 ? 'HEAD' : currentScenario.windDirDeg > 0 ? 'R-XWIND' : 'L-XWIND';
-  windBadge.textContent = `WIND: ${dirLabel} ${currentScenario.windSpeedKnots} KT`;
 }
 
 function startFlight(): void {
@@ -253,7 +246,7 @@ window.addEventListener('keydown', (e) => {
   } else if (code === 'KeyC') {
     const modes: CameraMode[] = ['chase', 'cockpit', 'tower', 'orbit'];
     cameraMode = modes[(modes.indexOf(cameraMode) + 1) % modes.length];
-    cameraBadge.textContent = `CAM: ${cameraMode.toUpperCase()} [C]`;
+    cameraBadge.textContent = `CAM: ${cameraMode.toUpperCase()}`;
   } else if (code === 'KeyP' || code === 'Escape') {
     togglePause();
   }
@@ -304,11 +297,12 @@ blenderFileInput.addEventListener('change', async () => {
     URL.revokeObjectURL(url);
   }
 });
-gfxBtn.addEventListener('click', () => {
-  ultraGfx = !ultraGfx;
-  gfxBtn.textContent = ultraGfx ? 'GFX: ULTRA' : 'GFX: SMOOTH';
-});
 pauseBtn.addEventListener('click', togglePause);
+cameraBadge.addEventListener('click', () => {
+  const modes: CameraMode[] = ['chase', 'cockpit', 'tower', 'orbit'];
+  cameraMode = modes[(modes.indexOf(cameraMode) + 1) % modes.length];
+  cameraBadge.textContent = `CAM: ${cameraMode.toUpperCase()}`;
+});
 resumeBtn.addEventListener('click', togglePause);
 restartBtn.addEventListener('click', startFlight);
 menuBtn.addEventListener('click', showMenu);
@@ -430,8 +424,6 @@ function bindHoldButton(id: string, onChange: (active: boolean) => void): void {
 }
 
 bindHoldButton('touch-brake', (v) => { inputs.brakes = v; });
-bindHoldButton('touch-yaw-l', (v) => { inputs.yawLeft = v; });
-bindHoldButton('touch-yaw-r', (v) => { inputs.yawRight = v; });
 
 document.getElementById('touch-flaps')?.addEventListener('click', () => {
   if (phase !== 'flying') return;
@@ -442,21 +434,6 @@ document.getElementById('touch-gear')?.addEventListener('click', () => {
   if (phase !== 'flying') return;
   state.gearDown = !state.gearDown;
   audio.playMechanicalClick();
-});
-document.getElementById('touch-spoilers')?.addEventListener('click', () => {
-  if (phase !== 'flying') return;
-  state.spoilersDeployed = !state.spoilersDeployed;
-  audio.playMechanicalClick();
-});
-document.getElementById('touch-rev')?.addEventListener('click', () => {
-  if (phase !== 'flying') return;
-  state.reverseThrust = !state.reverseThrust;
-  audio.playMechanicalClick();
-});
-document.getElementById('touch-cam')?.addEventListener('click', () => {
-  const modes: CameraMode[] = ['chase', 'cockpit', 'tower', 'orbit'];
-  cameraMode = modes[(modes.indexOf(cameraMode) + 1) % modes.length];
-  cameraBadge.textContent = `CAM: ${cameraMode.toUpperCase()} [C]`;
 });
 
 // Camera Update Helper

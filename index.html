@@ -14,74 +14,24 @@
         <canvas id="pfd-canvas"></canvas>
 
         <div id="top-bar">
-          <div class="pill" id="scenario-badge">CLEAR GOLDEN HOUR</div>
-          <div class="pill" id="camera-badge">CAM: CHASE [C]</div>
-          <div class="pill" id="wind-badge">WIND: 000° / 0 KT</div>
-          <button class="pill btn-pill" id="gfx-btn" title="Toggle Graphics Quality">GFX: SMOOTH</button>
-          <button class="pill btn-pill" id="pause-btn" title="Pause [P]">PAUSE [P]</button>
+          <button class="pill btn-pill" id="camera-badge">CAM: CHASE</button>
+          <button class="pill btn-pill" id="pause-btn" title="Pause">PAUSE</button>
         </div>
 
         <div id="warning-banner" class="hidden"></div>
 
-        <div id="systems-panel">
-          <div class="sys-row">
-            <span class="sys-label">THR</span>
-            <div class="bar-wrap"><div class="bar-fill" id="bar-thr"></div></div>
-            <span class="sys-val" id="val-thr">55%</span>
-          </div>
-          <div class="sys-row">
-            <span class="sys-label">FLAPS</span>
-            <span class="sys-badge" id="val-flaps">15°</span>
-          </div>
-          <div class="sys-row">
-            <span class="sys-label">GEAR</span>
-            <span class="sys-badge ok" id="val-gear">DOWN</span>
-          </div>
-          <div class="sys-row">
-            <span class="sys-label">SPOILER</span>
-            <span class="sys-badge" id="val-spoiler">RET</span>
-          </div>
-          <div class="sys-row">
-            <span class="sys-label">BRAKE</span>
-            <span class="sys-badge" id="val-brake">OFF</span>
-          </div>
-          <div class="sys-row">
-            <span class="sys-label">REV</span>
-            <span class="sys-badge" id="val-rev">OFF</span>
-          </div>
-        </div>
-
-        <div id="controls-hint">
-          <span><b>W/S</b> Pitch</span>
-          <span><b>A/D</b> Roll</span>
-          <span><b>Q/E</b> Yaw</span>
-          <span><b>Shift/Ctrl</b> Throttle</span>
-          <span><b>F</b> Flaps</span>
-          <span><b>G</b> Gear</span>
-          <span><b>B</b> Spoilers</span>
-          <span><b>Space</b> Brakes</span>
-          <span><b>R</b> Reverse</span>
-          <span><b>C</b> Camera</span>
-        </div>
-
-        <!-- Touch / Phone Controls (Joystick, Throttle, Brakes & Quick Actions) -->
+        <!-- Phone-Only Touch Controls (Joystick, Throttle, Brakes, Gear, Flaps) -->
         <div id="touch-controls">
           <div id="joystick-zone">
             <div id="joystick-base">
               <div id="joystick-knob"></div>
             </div>
-            <div class="touch-label">YOKE (PITCH / ROLL)</div>
           </div>
 
           <div id="touch-right">
             <div id="touch-actions">
-              <button class="touch-btn" id="touch-yaw-l">YAW L</button>
-              <button class="touch-btn" id="touch-yaw-r">YAW R</button>
-              <button class="touch-btn" id="touch-flaps">FLAPS</button>
-              <button class="touch-btn" id="touch-gear">GEAR</button>
-              <button class="touch-btn" id="touch-spoilers">SPLR</button>
-              <button class="touch-btn" id="touch-rev">REV</button>
-              <button class="touch-btn" id="touch-cam">CAM</button>
+              <button class="touch-btn" id="touch-flaps">FLAP 15°</button>
+              <button class="touch-btn ok" id="touch-gear">GEAR DN</button>
               <button class="touch-btn brake-btn" id="touch-brake">BRAKE</button>
             </div>
 
@@ -108,15 +58,6 @@
 
           <div class="section-title">SELECT APPROACH SCENARIO</div>
           <div class="scenario-grid" id="scenario-grid"></div>
-
-          <div class="controls-preview">
-            <div><span>Pitch / Roll</span><b>W A S D</b> or <b>Arrows</b></div>
-            <div><span>Rudder (Yaw)</span><b>Q / E</b></div>
-            <div><span>Throttle Up/Down</span><b>Shift / Ctrl</b></div>
-            <div><span>Flaps / Gear</span><b>F / G</b></div>
-            <div><span>Spoilers / Brakes</span><b>B / Space</b></div>
-            <div><span>Reverse / Camera</span><b>R / C</b></div>
-          </div>
 
           <div class="blender-row">
             <label for="blender-file-input" class="secondary-btn blender-btn">

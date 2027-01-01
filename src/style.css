@@ -45,12 +45,11 @@ body,
 
 #top-bar {
   position: fixed;
-  top: 14px;
-  left: 16px;
-  right: 16px;
+  top: 12px;
+  right: 14px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   z-index: 10;
 }
 
@@ -61,14 +60,13 @@ body,
   padding: 7px 13px;
   border-radius: 999px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #d8ecff;
 }
 
 .btn-pill {
-  margin-left: auto;
   pointer-events: auto;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -280,8 +278,20 @@ body,
 
 #touch-actions {
   display: grid;
-  grid-template-columns: repeat(2, 62px);
-  gap: 7px;
+  grid-template-columns: repeat(2, 68px);
+  gap: 8px;
+}
+
+.touch-btn.ok {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+
+.touch-btn.warn {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
 }
 
 .touch-btn {

@@ -5,13 +5,8 @@ export class FlightHUD {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
 
-  private barThr = document.getElementById('bar-thr') as HTMLDivElement;
-  private valThr = document.getElementById('val-thr') as HTMLSpanElement;
-  private valFlaps = document.getElementById('val-flaps') as HTMLSpanElement;
-  private valGear = document.getElementById('val-gear') as HTMLSpanElement;
-  private valSpoiler = document.getElementById('val-spoiler') as HTMLSpanElement;
-  private valBrake = document.getElementById('val-brake') as HTMLSpanElement;
-  private valRev = document.getElementById('val-rev') as HTMLSpanElement;
+  private touchFlaps = document.getElementById('touch-flaps') as HTMLButtonElement | null;
+  private touchGear = document.getElementById('touch-gear') as HTMLButtonElement | null;
   private warningBanner = document.getElementById('warning-banner') as HTMLDivElement;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -36,25 +31,14 @@ export class FlightHUD {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Update DOM systems panel
-    const thrPct = Math.round(state.throttle * 100);
-    this.barThr.style.width = `${thrPct}%`;
-    this.valThr.textContent = `${thrPct}%`;
-
-    this.valFlaps.textContent = `${FLAP_ANGLES_DEG[state.flapsIndex]}°`;
-    this.valFlaps.className = `sys-badge ${state.flapsIndex > 0 ? 'active' : ''}`;
-
-    this.valGear.textContent = state.gearDown ? 'DOWN' : 'UP';
-    this.valGear.className = `sys-badge ${state.gearDown ? 'ok' : 'warn'}`;
-
-    this.valSpoiler.textContent = state.spoilersDeployed ? 'ARM/OUT' : 'RET';
-    this.valSpoiler.className = `sys-badge ${state.spoilersDeployed ? 'active' : ''}`;
-
-    this.valBrake.textContent = state.brakesActive ? 'ON' : 'OFF';
-    this.valBrake.className = `sys-badge ${state.brakesActive ? 'warn' : ''}`;
-
-    this.valRev.textContent = state.reverseThrust ? 'ACTIVE' : 'OFF';
-    this.valRev.className = `sys-badge ${state.reverseThrust ? 'warn' : ''}`;
+    // Update phone touch button labels
+    if (this.touchFlaps) {
+      this.touchFlaps.textContent = `FLAP ${FLAP_ANGLES_DEG[state.flapsIndex]}°`;
+    }
+    if (this.touchGear) {
+      this.touchGear.textContent = state.gearDown ? 'GEAR DN' : 'GEAR UP';
+      this.touchGear.className = `touch-btn ${state.gearDown ? 'ok' : 'warn'}`;
+    }
 
     // Warning banner
     if (state.pullUpWarning) {
@@ -122,18 +106,19 @@ export class FlightHUD {
     ctx.lineTo(cx + 22, cy);
     ctx.stroke();
 
-    // Airspeed Box (Left)
-    this.drawTapeBox(ctx, cx - 215, cy - 22, 84, 44, `${Math.round(state.airspeedKts)}`, 'IAS KT', state.stallWarning ? '#f87171' : '#38efaf');
+    // Airspeed Box (Left) & Altitude Box (Right) - responsive offset for phone screens
+    const sideOffset = Math.min(131, Math.max(76, w * 0.24));
+    this.drawTapeBox(ctx, cx - sideOffset - 78, cy - 22, 78, 42, `${Math.round(state.airspeedKts)}`, 'IAS KT', state.stallWarning ? '#f87171' : '#38efaf');
 
     // Altitude & VSI Box (Right)
     const altFt = Math.round(state.altitudeAglM * 3.28084);
-    this.drawTapeBox(ctx, cx + 131, cy - 22, 92, 44, `${altFt}`, 'AGL FT', '#38efaf');
+    this.drawTapeBox(ctx, cx + sideOffset, cy - 22, 84, 42, `${altFt}`, 'AGL FT', '#38efaf');
 
     ctx.fillStyle = state.verticalSpeedFpm < -850 ? '#f87171' : '#a5f3fc';
-    ctx.font = 'bold 12px "JetBrains Mono", monospace';
+    ctx.font = 'bold 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
     const fpmSign = state.verticalSpeedFpm >= 0 ? '+' : '';
-    ctx.fillText(`VSI ${fpmSign}${Math.round(state.verticalSpeedFpm)} fpm`, cx + 131, cy + 40);
+    ctx.fillText(`VSI ${fpmSign}${Math.round(state.verticalSpeedFpm)}`, cx + sideOffset, cy + 36);
 
     // Heading Tape (Top Center)
     const hdgDeg = ((Math.round(((-state.yaw * 180) / Math.PI + 280) % 360)) + 360) % 360;
