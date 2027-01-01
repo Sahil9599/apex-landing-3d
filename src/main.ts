@@ -146,9 +146,18 @@ function showScorecard(result: LandingResult): void {
   hudLayer.classList.add('hidden');
   scoreOverlay.classList.remove('hidden');
 
+  const bestKey = 'apex_landing_best_pts';
+  const prevBest = Number(localStorage.getItem(bestKey) || '0');
+  const newBest = Math.max(prevBest, result.points);
+  if (result.points > prevBest) {
+    localStorage.setItem(bestKey, String(newBest));
+  }
+
   const gradeEl = document.getElementById('score-grade') as HTMLDivElement;
   const titleEl = document.getElementById('score-title') as HTMLHeadingElement;
   const subEl = document.getElementById('score-subtitle') as HTMLParagraphElement;
+  const pointsEl = document.getElementById('score-points') as HTMLDivElement;
+  const bestEl = document.getElementById('score-best') as HTMLDivElement;
   const metricsEl = document.getElementById('metrics-grid') as HTMLDivElement;
 
   gradeEl.textContent = result.grade;
@@ -156,10 +165,16 @@ function showScorecard(result: LandingResult): void {
 
   titleEl.textContent = result.success
     ? result.grade === 'S'
-      ? 'BUTTER LANDING!'
+      ? 'PURE BUTTER LANDING!'
       : 'LANDING COMPLETE'
     : 'HARD IMPACT / CRASH';
   subEl.textContent = result.reason;
+
+  pointsEl.textContent = `+${result.points.toLocaleString()} PTS`;
+  bestEl.textContent =
+    result.points > prevBest && result.points > 0
+      ? `NEW RECORD! BEST: ${newBest.toLocaleString()} PTS`
+      : `BEST: ${newBest.toLocaleString()} PTS`;
 
   const zoneQuality =
     result.touchdownDistanceFromThresholdM >= 150 && result.touchdownDistanceFromThresholdM <= 550
@@ -170,20 +185,20 @@ function showScorecard(result: LandingResult): void {
 
   metricsEl.innerHTML = `
     <div class="metric-box">
-      <div class="metric-label">TOUCHDOWN RATE</div>
+      <div class="metric-label">SOFTNESS (${result.softnessPoints} PTS)</div>
       <div class="metric-value">-${result.touchdownFpm} fpm</div>
     </div>
     <div class="metric-box">
-      <div class="metric-label">CENTERLINE OFFSET</div>
+      <div class="metric-label">CENTERLINE (${result.centerlinePoints} PTS)</div>
       <div class="metric-value">${result.centerlineOffsetM.toFixed(1)} m</div>
     </div>
     <div class="metric-box">
-      <div class="metric-label">TOUCHDOWN ZONE</div>
+      <div class="metric-label">ZONE (${result.zonePoints} PTS)</div>
       <div class="metric-value">${Math.round(result.touchdownDistanceFromThresholdM)} m (${zoneQuality})</div>
     </div>
     <div class="metric-box">
-      <div class="metric-label">TOUCHDOWN SPEED</div>
-      <div class="metric-value">${result.touchdownSpeedKts} KT</div>
+      <div class="metric-label">SPEED / DIFFICULTY</div>
+      <div class="metric-value">${result.touchdownSpeedKts} KT • ${result.multiplier}x</div>
     </div>
   `;
 }

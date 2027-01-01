@@ -124,6 +124,11 @@ export interface LandingResult {
   success: boolean;
   reason: string;
   grade: 'S' | 'A' | 'B' | 'C' | 'F';
+  points: number;
+  softnessPoints: number;
+  centerlinePoints: number;
+  zonePoints: number;
+  multiplier: number;
   touchdownFpm: number;
   centerlineOffsetM: number;
   touchdownDistanceFromThresholdM: number;

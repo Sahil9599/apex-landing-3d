@@ -71,7 +71,7 @@ export function createAircraft(scene: THREE.Scene): AircraftModel {
   const fuselageMat = new THREE.MeshPhysicalMaterial({
     color: 0xeef2f6,
     normalMap: panelNormalMap,
-    normalScale: new THREE.Vector2(0.45, 0.45),
+    normalScale: new THREE.Vector2(0.12, 0.12),
     metalness: 0.32,
     roughness: 0.38,
     clearcoat: 0.35,
@@ -82,7 +82,7 @@ export function createAircraft(scene: THREE.Scene): AircraftModel {
   const chromeMat = new THREE.MeshPhysicalMaterial({
     color: 0xcbd5e1,
     normalMap: panelNormalMap,
-    normalScale: new THREE.Vector2(0.35, 0.35),
+    normalScale: new THREE.Vector2(0.12, 0.12),
     metalness: 0.85,
     roughness: 0.28,
     envMapIntensity: 1.0,

@@ -180,30 +180,41 @@ function createFoliageTreeTexture(): THREE.CanvasTexture {
 }
 
 function createGrassTexture(isNight: boolean): THREE.CanvasTexture {
-  const size = 512;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
 
-  ctx.fillStyle = isNight ? '#111915' : '#35492c';
-  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Smooth mowed airport grass bands + gentle organic variation (no harsh static dots)
+      const n = fbm2D(x * 0.04, y * 0.04, 3);
+      const mowBand = Math.sin((x / size) * Math.PI * 6) * 0.06;
+      const t = THREE.MathUtils.clamp(n + mowBand, 0, 1);
 
-  for (let i = 0; i < 8000; i++) {
-    const x = hash2D(i, 0.3) * size;
-    const y = hash2D(i, 2.7) * size;
-    const v = hash2D(i, 8.1);
-    ctx.fillStyle = isNight
-      ? `rgba(${14 + v * 10}, ${22 + v * 12}, ${18 + v * 10}, 0.45)`
-      : `rgba(${42 + v * 36}, ${62 + v * 38}, ${32 + v * 22}, 0.42)`;
-    ctx.fillRect(x, y, 2 + v * 5, 2 + v * 6);
+      const idx = (y * size + x) * 4;
+      if (isNight) {
+        data[idx] = Math.round(14 + t * 10);
+        data[idx + 1] = Math.round(22 + t * 12);
+        data[idx + 2] = Math.round(17 + t * 9);
+      } else {
+        data[idx] = Math.round(46 + t * 24);
+        data[idx + 1] = Math.round(66 + t * 28);
+        data[idx + 2] = Math.round(36 + t * 16);
+      }
+      data[idx + 3] = 255;
+    }
   }
+  ctx.putImageData(img, 0, 0);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 65);
+  tex.repeat.set(16, 48);
   tex.anisotropy = 4;
   return tex;
 }
@@ -226,21 +237,20 @@ function createRunwayTextures(wetness: number): {
   roughCanvas.height = height;
   const rctx = roughCanvas.getContext('2d')!;
 
-  ctx.fillStyle = '#252930';
+  ctx.fillStyle = '#262a31';
   ctx.fillRect(0, 0, width, height);
 
   const baseRough = Math.round(215 - wetness * 145);
   rctx.fillStyle = `rgb(${baseRough},${baseRough},${baseRough})`;
   rctx.fillRect(0, 0, width, height);
 
-  // Asphalt aggregate & weathered streaks
-  for (let i = 0; i < 9000; i++) {
-    const x = hash2D(i, 1.1) * width;
-    const y = hash2D(i, 3.3) * height;
-    const v = 26 + hash2D(i, 5.7) * 28;
-    ctx.fillStyle = `rgba(${v},${v + 2},${v + 4},0.36)`;
-    ctx.fillRect(x, y, 2 + hash2D(i, 7.1) * 4, 3 + hash2D(i, 9.4) * 10);
-  }
+  // Smooth weathered asphalt & centerline wear gradient (no harsh pixel noise)
+  const centerWear = ctx.createLinearGradient(width * 0.25, 0, width * 0.75, 0);
+  centerWear.addColorStop(0, 'rgba(20, 22, 26, 0)');
+  centerWear.addColorStop(0.5, 'rgba(18, 20, 24, 0.38)');
+  centerWear.addColorStop(1, 'rgba(20, 22, 26, 0)');
+  ctx.fillStyle = centerWear;
+  ctx.fillRect(0, 0, width, height);
 
   if (wetness > 0.2) {
     for (let i = 0; i < 80; i++) {
@@ -319,16 +329,12 @@ function createRunwayTextures(wetness: number): {
   roughnessMap.anisotropy = 4;
 
   const normalMap = createNormalMapFromHeight(
-    256,
-    256,
-    (x, y) => {
-      const grain = Math.sin(x * 0.7) * Math.cos(y * 0.7) * 0.15 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 0.35;
-      const seam = y % 64 < 2 || x % 128 < 2 ? -0.45 : 0;
-      return grain + seam;
-    },
-    1.8
+    128,
+    128,
+    (x, y) => valueNoise2D(x * 0.35, y * 0.35) * 0.45,
+    0.9
   );
-  normalMap.repeat.set(8, 180);
+  normalMap.repeat.set(12, 240);
 
   return { map, roughnessMap, normalMap };
 }
@@ -538,10 +544,10 @@ export function createEnvironment(
     map: runwayMap,
     roughnessMap: runwayRough,
     normalMap: runwayNormal,
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughness: 0.86,
-    metalness: 0.08,
-    envMapIntensity: 0.65,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+    roughness: 0.88,
+    metalness: 0.06,
+    envMapIntensity: 0.55,
   });
   const runway = new THREE.Mesh(runwayGeo, runwayMat);
   runway.rotation.x = -Math.PI / 2;

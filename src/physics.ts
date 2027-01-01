@@ -247,6 +247,11 @@ export function stepPhysics(
           success: false,
           reason: state.crashReason,
           grade: 'F',
+          points: 0,
+          softnessPoints: 0,
+          centerlinePoints: 0,
+          zonePoints: 0,
+          multiplier: 1,
           touchdownFpm: Math.round(sinkFpm),
           centerlineOffsetM: Math.abs(state.x),
           touchdownDistanceFromThresholdM: -state.z,
@@ -306,6 +311,11 @@ export function stepPhysics(
           success: false,
           reason: state.crashReason,
           grade: 'F',
+          points: 0,
+          softnessPoints: 0,
+          centerlinePoints: 0,
+          zonePoints: 0,
+          multiplier: 1,
           touchdownFpm: state.touchdownFpm,
           centerlineOffsetM: Math.abs(state.touchdownX),
           touchdownDistanceFromThresholdM: -state.touchdownZ,
@@ -314,26 +324,55 @@ export function stepPhysics(
         };
       }
 
-      // Complete stop -> Victory!
+      // Complete stop -> Victory + Soft-Landing Points Calculation!
       if (speedHoriz < 2.0 && state.hasTouchedDown) {
         const fpm = state.touchdownFpm;
         const offset = Math.abs(state.touchdownX);
         const distFromThresh = -state.touchdownZ;
 
-        let score = 100;
-        if (fpm > 150) score -= (fpm - 150) * 0.12;
-        if (offset > 3) score -= (offset - 3) * 2.5;
-        if (distFromThresh < 100 || distFromThresh > 650) score -= 14;
+        // Softness points (0 - 5000): softer landing = exponentially better reward
+        const softnessPoints = Math.round(
+          fpm <= 60
+            ? 5000
+            : fpm <= 160
+              ? 5000 - ((fpm - 60) / 100) * 1000
+              : fpm <= 350
+                ? 4000 - ((fpm - 160) / 190) * 2000
+                : Math.max(100, 2000 - ((fpm - 350) / 500) * 1900)
+        );
+
+        // Centerline precision points (0 - 2500)
+        const centerlinePoints = Math.round(2500 * Math.max(0, 1 - offset / 18));
+
+        // Touchdown zone accuracy points (0 - 2500, ideal = 300m)
+        const zoneError = Math.abs(distFromThresh - 300);
+        const zonePoints = Math.round(2500 * Math.max(0, 1 - zoneError / 450));
+
+        const multiplier =
+          scenario.id === 'night-ils'
+            ? 1.6
+            : scenario.id === 'wet-sunset'
+              ? 1.4
+              : scenario.id === 'crosswind-day'
+                ? 1.25
+                : 1.0;
+
+        const points = Math.round((softnessPoints + centerlinePoints + zonePoints) * multiplier);
 
         let grade: 'S' | 'A' | 'B' | 'C' | 'F' = 'C';
-        if (score >= 90) grade = 'S';
-        else if (score >= 78) grade = 'A';
-        else if (score >= 62) grade = 'B';
+        if (softnessPoints >= 4100 && offset < 6) grade = 'S';
+        else if (points >= 7500) grade = 'A';
+        else if (points >= 5200) grade = 'B';
 
         return {
           success: true,
-          reason: fpm <= 140 ? 'Butter smooth touchdown!' : 'Safe landing completed.',
+          reason: fpm <= 100 ? 'Pure butter! Ultra-soft touchdown!' : fpm <= 180 ? 'Smooth professional landing!' : 'Safe landing completed.',
           grade,
+          points,
+          softnessPoints,
+          centerlinePoints,
+          zonePoints,
+          multiplier,
           touchdownFpm: fpm,
           centerlineOffsetM: offset,
           touchdownDistanceFromThresholdM: distFromThresh,
