@@ -85,6 +85,7 @@ let env: AirportEnvironment | null = null;
 let state: AircraftState = createInitialState(currentScenario);
 let cameraMode: CameraMode = 'chase';
 let ultraGfx = false;
+let cameraShake = 0;
 let orbitYaw = 0.45;
 let orbitPitch = 0.22;
 let isDraggingOrbit = false;
@@ -482,11 +483,19 @@ function updateCamera(time: number, dt: number): void {
     const offset = new THREE.Vector3(0, 5.2, 23).applyQuaternion(yawQuat);
     camTargetPos.copy(aircraftPos).add(offset);
     camera.position.lerp(camTargetPos, Math.min(1, dt * 8));
+    if (cameraShake > 0.001) {
+      camera.position.x += (Math.random() - 0.5) * cameraShake;
+      camera.position.y += (Math.random() - 0.5) * cameraShake;
+    }
     camLookAt.copy(aircraftPos).add(new THREE.Vector3(0, 1.2, -14).applyQuaternion(yawQuat));
     camera.lookAt(camLookAt);
   } else if (cameraMode === 'cockpit') {
     aircraft.cockpitCameraAnchor.getWorldPosition(camTargetPos);
     camera.position.copy(camTargetPos);
+    if (cameraShake > 0.001) {
+      camera.position.x += (Math.random() - 0.5) * cameraShake * 0.35;
+      camera.position.y += (Math.random() - 0.5) * cameraShake * 0.35;
+    }
     const euler = new THREE.Euler(state.pitch, state.yaw, state.roll, 'YXZ');
     const fwd = new THREE.Vector3(0, -0.05, -1).applyEuler(euler);
     const up = new THREE.Vector3(0, 1, 0).applyEuler(euler);
@@ -527,7 +536,13 @@ function animate(now: number): void {
   if (phase === 'flying') {
     const result = stepPhysics(state, inputs, currentScenario, dt, time, (hard) => {
       audio.playTouchdown(hard);
+      cameraShake = hard ? 0.85 : 0.32;
     });
+
+    const targetShake =
+      (state.stallWarning ? 0.14 : 0) +
+      (state.onGround && state.airspeedKts > 35 ? 0.06 + (state.brakesActive ? 0.09 : 0) : 0);
+    cameraShake = Math.max(targetShake, cameraShake * (1 - Math.min(1, dt * 6)));
 
     if (result) {
       if (!result.success) audio.playCrash();
