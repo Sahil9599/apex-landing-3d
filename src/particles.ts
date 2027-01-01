@@ -71,11 +71,11 @@ export class ParticleSystem {
     this.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
 
     const material = new THREE.PointsMaterial({
-      size: 2.2,
+      size: 0.85,
       map: createSoftParticleTexture(),
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.35,
       depthWrite: false,
       sizeAttenuation: true,
     });

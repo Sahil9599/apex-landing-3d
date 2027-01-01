@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { LightProbeGenerator } from 'three/examples/jsm/lights/LightProbeGenerator.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import { Water } from 'three/examples/jsm/objects/Water.js';
 import { ScenarioConfig } from './types';
 
 export const RUNWAY_LENGTH = 2400; // z from 0 (threshold) to -2400 (end)
@@ -179,7 +178,56 @@ function createFoliageTreeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createGrassTexture(isNight: boolean): THREE.CanvasTexture {
+function createGrassTexture(isNight: boolean): { map: THREE.CanvasTexture; normalMap: THREE.CanvasTexture } {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const macro = fbm2D(x * 0.025, y * 0.025, 3);
+      const blade = valueNoise2D(x * 0.35, y * 0.35);
+      const mow = Math.sin((x / size) * Math.PI * 8) * 0.05;
+      const t = THREE.MathUtils.clamp(macro * 0.65 + blade * 0.35 + mow, 0, 1);
+
+      const idx = (y * size + x) * 4;
+      if (isNight) {
+        data[idx] = Math.round(12 + t * 10);
+        data[idx + 1] = Math.round(20 + t * 14);
+        data[idx + 2] = Math.round(14 + t * 9);
+      } else {
+        data[idx] = Math.round(38 + t * 34);
+        data[idx + 1] = Math.round(62 + t * 42);
+        data[idx + 2] = Math.round(28 + t * 22);
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(32, 96);
+  map.anisotropy = 8;
+
+  const normalMap = createNormalMapFromHeight(
+    256,
+    256,
+    (x, y) => valueNoise2D(x * 0.45, y * 0.45) * 0.7,
+    1.4
+  );
+  normalMap.repeat.set(32, 96);
+
+  return { map, normalMap };
+}
+
+function createTerrainDetailTexture(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -190,31 +238,21 @@ function createGrassTexture(isNight: boolean): THREE.CanvasTexture {
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      // Smooth mowed airport grass bands + gentle organic variation (no harsh static dots)
-      const n = fbm2D(x * 0.04, y * 0.04, 3);
-      const mowBand = Math.sin((x / size) * Math.PI * 6) * 0.06;
-      const t = THREE.MathUtils.clamp(n + mowBand, 0, 1);
-
+      const n = fbm2D(x * 0.08, y * 0.08, 3);
+      const shade = Math.round(175 + n * 80);
       const idx = (y * size + x) * 4;
-      if (isNight) {
-        data[idx] = Math.round(14 + t * 10);
-        data[idx + 1] = Math.round(22 + t * 12);
-        data[idx + 2] = Math.round(17 + t * 9);
-      } else {
-        data[idx] = Math.round(46 + t * 24);
-        data[idx + 1] = Math.round(66 + t * 28);
-        data[idx + 2] = Math.round(36 + t * 16);
-      }
+      data[idx] = shade;
+      data[idx + 1] = shade;
+      data[idx + 2] = shade;
       data[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
-
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 48);
+  tex.repeat.set(90, 90);
   tex.anisotropy = 4;
   return tex;
 }
@@ -348,10 +386,10 @@ function buildSkyAndEnvMap(
   sky.scale.setScalar(16000);
 
   const uniforms = sky.material.uniforms;
-  uniforms['turbidity'].value = scenario.isNight ? 1.5 : scenario.sunElevationDeg < 15 ? 8.5 : 4.2;
-  uniforms['rayleigh'].value = scenario.isNight ? 0.25 : scenario.sunElevationDeg < 15 ? 2.6 : 1.6;
-  uniforms['mieCoefficient'].value = scenario.isNight ? 0.001 : 0.005;
-  uniforms['mieDirectionalG'].value = 0.82;
+  uniforms['turbidity'].value = scenario.isNight ? 1.5 : scenario.sunElevationDeg < 15 ? 4.5 : 2.8;
+  uniforms['rayleigh'].value = scenario.isNight ? 0.25 : scenario.sunElevationDeg < 15 ? 1.9 : 1.1;
+  uniforms['mieCoefficient'].value = scenario.isNight ? 0.001 : 0.003;
+  uniforms['mieDirectionalG'].value = 0.78;
   uniforms['sunPosition'].value.copy(sunDir);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -444,7 +482,7 @@ export function createEnvironment(
   group.add(sunLight);
   group.add(sunLight.target);
 
-  // Real THREE.Water Ocean Shader with animated wave normals & sun glints
+  // Rich Deep-Blue Ocean with animated wave normal map (stays blue, never washes out white)
   const oceanNormalMap = createNormalMapFromHeight(
     256,
     256,
@@ -457,25 +495,28 @@ export function createEnvironment(
         Math.sin(u * 9 + v * 7) * 0.12
       );
     },
-    1.6
+    1.8
   );
-  const waterGeo = new THREE.PlaneGeometry(18000, 18000);
-  const water = new Water(waterGeo, {
-    textureWidth: 512,
-    textureHeight: 512,
-    waterNormals: oceanNormalMap,
-    sunDirection: sunDir.clone(),
-    sunColor: scenario.isNight ? 0x3b5998 : 0xffeedd,
-    waterColor: scenario.isNight ? 0x051020 : 0x0a344f,
-    distortionScale: 2.8,
-    fog: true,
+  oceanNormalMap.repeat.set(95, 95);
+
+  const oceanGeo = new THREE.PlaneGeometry(18000, 18000);
+  const oceanMat = new THREE.MeshStandardMaterial({
+    color: scenario.isNight ? 0x061933 : 0x0c4a82,
+    normalMap: oceanNormalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughness: 0.42,
+    metalness: 0.15,
+    envMapIntensity: 0.28,
   });
+  const water = new THREE.Mesh(oceanGeo, oceanMat);
   water.rotation.x = -Math.PI / 2;
   water.position.y = -2.2;
+  water.receiveShadow = true;
   group.add(water);
 
   // Realistic Noise-Heightmap Coastal Terrain & Distant Mountains
-  const terrainGeo = new THREE.PlaneGeometry(11000, 11000, 110, 110);
+  const { map: grassTex, normalMap: grassNormal } = createGrassTexture(scenario.isNight);
+  const terrainGeo = new THREE.PlaneGeometry(11000, 11000, 128, 128);
   terrainGeo.rotateX(-Math.PI / 2);
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
@@ -515,7 +556,11 @@ export function createEnvironment(
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
 
+  const terrainDetailTex = createTerrainDetailTexture();
   const terrainMat = new THREE.MeshStandardMaterial({
+    map: terrainDetailTex,
+    normalMap: grassNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.02,
@@ -524,12 +569,13 @@ export function createEnvironment(
   terrain.receiveShadow = true;
   group.add(terrain);
 
-  // Airport Peninsula Ground with Grass/Earth Texture
-  const grassTex = createGrassTexture(scenario.isNight);
+  // Airport Peninsula Ground with Crisp Grass/Earth Texture + Normal Map
   const groundGeo = new THREE.BoxGeometry(1080, 2.2, 3360);
   const groundMat = new THREE.MeshStandardMaterial({
     map: grassTex,
-    roughness: 0.94,
+    normalMap: grassNormal,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.92,
     metalness: 0.0,
   });
   const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -774,8 +820,8 @@ export function createEnvironment(
       });
     }
 
-    // Animate THREE.Water shader
-    water.material.uniforms['time'].value = time * 0.45;
+    // Animate ocean wave normal map
+    oceanNormalMap.offset.set(time * 0.015, time * 0.01);
 
     // Gentle volumetric cloud wind drift (~15 Hz)
     if (time - lastCloudUpdate > 0.065) {
@@ -831,6 +877,8 @@ export function createEnvironment(
     cloudPuffTex.dispose();
     treeTex.dispose();
     grassTex.dispose();
+    grassNormal.dispose();
+    terrainDetailTex.dispose();
   };
 
   return { group, sunLight, hemiLight, envMap, ssrTargets: [runway], update, dispose };
